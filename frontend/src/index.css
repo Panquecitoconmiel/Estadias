@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+body { @apply bg-gray-100 font-sans text-gray-900 antialiased; }
+:focus-visible { @apply outline outline-2 outline-offset-2 outline-blue-600; }
+
+@layer components {
+  .tarjeta { @apply rounded-lg bg-white p-5 shadow; }
+  .boton { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60; }
+  .boton-primario { @apply boton bg-blue-800 text-white hover:bg-blue-900; }
+  .boton-secundario { @apply boton border border-gray-300 bg-white text-gray-800 hover:bg-gray-50; }
+}
+
+/* Mapa */
+.leaflet-container { font: inherit; background: #aad3df; }
+.marcador { display: grid; place-items: center; border: 2px solid #fff; border-radius: 9999px; color: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
+.ciudad { background: none; border: 0; box-shadow: none; padding: 0; color: #4b5563; font-size: 11px; }
+.ciudad::before { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

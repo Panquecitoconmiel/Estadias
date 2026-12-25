@@ -1,0 +1,1562 @@
+{
+  "info": {
+    "name": "Portal gerencial IOMPAR",
+    "description": "Pruebas de todos los endpoints. Ejecuta la colección completa en orden: Login guarda el token que usan las demás.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "password",
+      "value": "Demo2026!"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenGerente",
+      "value": ""
+    },
+    {
+      "key": "viajando",
+      "value": ""
+    },
+    {
+      "key": "detenidos",
+      "value": ""
+    },
+    {
+      "key": "vistaUsuario",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.collectionVariables.set('token', datos.token);",
+                  "const contenido = JSON.parse(atob(datos.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "pm.test('El JWT trae id_usuario, nombre_usuario, rol e id_empresa', () => pm.expect(contenido).to.include.all.keys('id_usuario', 'nombre_usuario', 'rol', 'id_empresa'));",
+                  "pm.test('No devuelve la contraseña', () => pm.expect(pm.response.text()).to.not.include('contrasena'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login gerente de tráfico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.collectionVariables.set('tokenGerente', datos.token);",
+                  "pm.test('Rol gerente', () => pm.expect(datos.role).to.eql('gerente'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"g.trafico\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login con contraseña incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login sin datos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mi cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Es admin', () => pm.expect(datos.username).to.eql('admin'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/camiones-viajando",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "camiones-viajando"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Token alterado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/camiones-viajando",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "camiones-viajando"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}x",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flotilla",
+      "item": [
+        {
+          "name": "Camiones viajando",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.collectionVariables.set('viajando', datos.camiones_viajando);",
+                  "pm.test('Hay viajes hoy', () => pm.expect(datos.camiones_viajando).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/camiones-viajando",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "camiones-viajando"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de camiones viajando",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('El detalle coincide con el conteo', () => pm.expect(datos.length).to.eql(Number(pm.collectionVariables.get('viajando'))));",
+                  "pm.test('No repite unidades', () => pm.expect(new Set(datos.map((u) => u.id_economico)).size).to.eql(datos.length));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/camiones-viajando/detalle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "camiones-viajando",
+                "detalle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gráficas de camiones viajando",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Las rutas suman el total', () => pm.expect(datos.por_ruta.reduce((s, r) => s + r.valor, 0)).to.eql(Number(pm.collectionVariables.get('viajando'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/camiones-viajando/graficas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "camiones-viajando",
+                "graficas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Camiones detenidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.collectionVariables.set('detenidos', datos.camiones_detenidos);",
+                  "pm.test('El desglose suma el total', () => pm.expect(datos.tractocamiones + datos.remolques + datos.dollys).to.eql(datos.camiones_detenidos));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/camiones-detenidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "camiones-detenidos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de camiones detenidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('El detalle coincide con el conteo', () => pm.expect(datos.length).to.eql(Number(pm.collectionVariables.get('detenidos'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/camiones-detenidos/detalle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "camiones-detenidos",
+                "detalle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Gráficas de camiones detenidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/camiones-detenidos/graficas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "camiones-detenidos",
+                "graficas"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unidades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "const suma = Number(pm.collectionVariables.get('viajando')) + Number(pm.collectionVariables.get('detenidos'));",
+                  "pm.test('Viajando + detenidos = unidades activas', () => pm.expect(datos.length).to.eql(suma));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/unidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "unidades"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de una unidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Incluye documentos', () => pm.expect(datos.documentos).to.be.an('array').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/unidades/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "unidades",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unidad que no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/unidades/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "unidades",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Identificador no válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/unidades/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "unidades",
+                "abc"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Distribución de unidades",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/distribucion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "distribucion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ubicaciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Activas y detenidas suman las unidades', () => pm.expect(datos.activas + datos.detenidas).to.eql(datos.unidades.length));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/flotilla/ubicaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "flotilla",
+                "ubicaciones"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Indicadores con datos de ejemplo",
+      "item": [
+        {
+          "name": "Taller",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('El desglose suma el total', () => pm.expect(datos.camiones + datos.remolques + datos.dollys).to.eql(datos.total));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/taller",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "taller"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Taller: detalle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('El listado coincide con el total', () => pm.expect(datos.unidades.length).to.eql(datos.total));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/taller/detalle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "taller",
+                "detalle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ingresos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ingresos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ingresos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ingresos: detalle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Los doce meses suman el total', () => { pm.expect(datos.por_mes).to.have.length(12); pm.expect(datos.por_mes.reduce((s, m) => s + m.valor, 0)).to.be.closeTo(datos.total, 0.01); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ingresos/detalle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ingresos",
+                "detalle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Egresos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/egresos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "egresos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Egresos: detalle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Los doce meses suman el total', () => { pm.expect(datos.por_mes).to.have.length(12); pm.expect(datos.por_mes.reduce((s, m) => s + m.valor, 0)).to.be.closeTo(datos.total, 0.01); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/egresos/detalle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "egresos",
+                "detalle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Viajes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/viajes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "viajes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Viajes: detalle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Los doce meses suman el total', () => { pm.expect(datos.por_mes).to.have.length(12); pm.expect(datos.por_mes.reduce((s, m) => s + m.valor, 0)).to.be.closeTo(datos.total, 0.01); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/viajes/detalle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "viajes",
+                "detalle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mantenimientos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mantenimientos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mantenimientos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mantenimientos: detalle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('El listado coincide con el total', () => pm.expect(datos.listado.length).to.eql(datos.total));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/mantenimientos/detalle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mantenimientos",
+                "detalle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Parque vehicular",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parque-vehicular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parque-vehicular"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Parque vehicular: detalle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('El listado coincide con el conteo', () => pm.expect(datos.documentos_por_vencer.length).to.eql(datos.por_vencer));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parque-vehicular/detalle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parque-vehicular",
+                "detalle"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Viajes por mes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Trae seis meses', () => pm.expect(datos).to.have.length(6));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/viajes/por-mes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "viajes",
+                "por-mes"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vistas del dashboard",
+      "item": [
+        {
+          "name": "Restablecer mi vista (estado inicial)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mi vista",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Usa la vista del perfil', () => pm.expect(datos.role).to.eql('ADMINISTRADORES DEL SISTEMA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Guardar mi vista",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Queda personalizada', () => pm.expect(datos).to.eql({ role: 'Personalizado', widgets: ['camiones-viajando'], columns: ['unidad'] }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"widgets\": [\n    \"camiones-viajando\"\n  ],\n  \"columns\": [\n    \"unidad\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Guardar sin widgets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Guardar un widget que no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"widgets\": [\n    \"otro\"\n  ],\n  \"columns\": [\n    \"unidad\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "La vista de otro usuario no cambia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Sigue con su perfil', () => pm.expect(datos.role).to.eql('GERENTE DE TRÁFICO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Restablecer mi vista",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "pm.test('Vuelve al perfil', () => pm.expect(datos.role).to.eql('ADMINISTRADORES DEL SISTEMA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Vistas por perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);",
+                  "const usuario = datos.find((p) => p.id_perfil === 2);",
+                  "pm.collectionVariables.set('vistaUsuario', JSON.stringify({ widgets: usuario.widgets, columns: usuario.columns }));",
+                  "pm.test('Hay cinco perfiles', () => pm.expect(datos).to.have.length(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/perfiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "perfiles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Guardar vista de un perfil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/perfiles/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "perfiles",
+                "2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"widgets\": [\n    \"camiones-viajando\"\n  ],\n  \"columns\": [\n    \"unidad\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dejar el perfil como estaba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const { success, data: datos } = pm.response.json();",
+                  "pm.test('success es true', () => pm.expect(success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/perfiles/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "perfiles",
+                "2"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{vistaUsuario}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Perfil que no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404', () => pm.response.to.have.status(404));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/perfiles/99",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "perfiles",
+                "99"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"widgets\": [\n    \"camiones-viajando\"\n  ],\n  \"columns\": [\n    \"unidad\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Un gerente no administra perfiles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "const { success, message } = pm.response.json();",
+                  "pm.test('Explica el error', () => { pm.expect(success).to.be.false; pm.expect(message).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/perfiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "perfiles"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGerente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
