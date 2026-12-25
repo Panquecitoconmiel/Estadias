@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
-const ruta = (r: string) => fileURLToPath(new URL(r, import.meta.url));
+/** Ruta absoluta con "/", como las escribe Vite. En Windows fileURLToPath usa "\\" y no coincidirían. */
+const ruta = (r: string) => fileURLToPath(new URL(r, import.meta.url)).replace(/\\/g, '/');
 
 /**
  * La demo web no tiene servidor. Se compila con los mismos servicios y consultas SQL del backend,
@@ -16,12 +17,20 @@ function modoDemo(): Plugin {
     [ruta('../backend/src/utils/jwt.ts'), ruta('./src/demo/jwt.ts')],
     [ruta('../backend/src/utils/audit.ts'), ruta('./src/demo/audit.ts')],
   ]);
+  const pendientes = new Set(reemplazos.keys());
   return {
     name: 'modo-demo',
     enforce: 'pre',
     async resolveId(fuente, importador, opciones) {
       const resuelto = await this.resolve(fuente, importador, { ...opciones, skipSelf: true });
-      return resuelto && (reemplazos.get(resuelto.id) ?? null);
+      const reemplazo = resuelto && reemplazos.get(resuelto.id);
+      if (!reemplazo) return null;
+      pendientes.delete(resuelto.id);
+      return reemplazo;
+    },
+    // Sin estos reemplazos la página compila, pero busca un servidor que no existe.
+    generateBundle() {
+      if (pendientes.size) this.error(`La demo quedó incompleta. No se reemplazó: ${[...pendientes].join(', ')}`);
     },
     transformIndexHtml: (html) => html.replace('</title>', `</title>
     <meta name="claude:search" content="Portal gerencial de reportes para una flotilla de transporte, con datos dummy. Permite iniciar sesión con usuarios de prueba, consultar ocho indicadores con sus gráficas y listados, ver las unidades en un mapa y configurar el panel por perfil. Tablero de flota, dashboard logístico." />`),
