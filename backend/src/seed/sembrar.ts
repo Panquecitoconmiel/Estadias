@@ -3,8 +3,10 @@ import { QueryTypes, type Transaction } from 'sequelize';
 import { sequelize } from '../config/database';
 import { env } from '../config/env';
 import { CONTRASENA_DEMO, generarDatos, TABLAS_DE_ACCESO, type Fila } from './datos';
+import { crearTablas } from './esquema';
 
-export const esBaseDummy = () => env.DB_NAME.endsWith('_dummy');
+export const contrasenaInicial = env.CONTRASENA_INICIAL ?? CONTRASENA_DEMO;
+export const esBaseDummy = () => env.DATOS_DUMMY || env.DB_NAME.endsWith('_dummy');
 
 async function insertar(tabla: string, filas: Fila[], transaction: Transaction): Promise<void> {
   const columnas = [...new Set(filas.flatMap((f) => Object.keys(f)))];
@@ -16,15 +18,25 @@ async function insertar(tabla: string, filas: Fila[], transaction: Transaction):
 
 /** Llena la base con datos dummy. Con conservarAcceso no toca usuarios, perfiles ni vistas guardadas. */
 export async function sembrar({ conservarAcceso }: { conservarAcceso: boolean }): Promise<void> {
-  if (!esBaseDummy()) throw new Error(`"${env.DB_NAME}" no termina en _dummy: no se escriben datos de ejemplo.`);
+  if (!esBaseDummy()) throw new Error(`"${env.DB_NAME}" no termina en _dummy ni tiene DATOS_DUMMY=true: no se escriben datos de ejemplo.`);
   const [fila] = await sequelize.query<{ ahora: string }>('SELECT NOW() AS ahora', { type: QueryTypes.SELECT });
   if (!fila) throw new Error('La base de datos no devolvió la fecha actual');
-  const datos = generarDatos(new Date(fila.ahora.replace(' ', 'T')), await bcrypt.hash(CONTRASENA_DEMO, 10));
+  const datos = generarDatos(new Date(fila.ahora.replace(' ', 'T')), await bcrypt.hash(contrasenaInicial, 10));
   const tablas = Object.keys(datos).filter((t) => !conservarAcceso || !TABLAS_DE_ACCESO.includes(t));
   await sequelize.transaction(async (transaction) => {
     for (const tabla of [...tablas].reverse()) await sequelize.query(`DELETE FROM ${tabla}`, { transaction });
     for (const tabla of tablas) await insertar(tabla, datos[tabla] as Fila[], transaction);
   });
+}
+
+/** Deja lista una base dummy: crea las tablas que falten y, si no hay usuarios, la llena. */
+export async function prepararBaseDummy(): Promise<void> {
+  if (!esBaseDummy()) return;
+  await crearTablas();
+  const [fila] = await sequelize.query<{ usuarios: number }>('SELECT COUNT(*) AS usuarios FROM main_usuario', { type: QueryTypes.SELECT });
+  if (fila?.usuarios) return actualizarDatosDummy();
+  console.log('Base vacía: creando los datos dummy...');
+  await sembrar({ conservarAcceso: false });
 }
 
 /** Los viajes dummy son del día en que se generaron; al cambiar el día se vuelven a generar. */

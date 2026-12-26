@@ -29,7 +29,11 @@ Necesitas Node.js 22, pnpm y MySQL 8. Si tienes Docker, `docker compose up -d` l
 
 La contraseña de todos es `Demo2026!`. Son cuentas de prueba: no uses estos datos en producción.
 
-`pnpm db:reset` borra y vuelve a crear las tablas. Por seguridad solo funciona si el nombre de la base termina en `_dummy`. Los viajes corresponden al día en que se generan los datos; al iniciar el backend otro día se actualizan solos.
+`pnpm db:reset` borra y vuelve a crear las tablas. Por seguridad solo funciona si el nombre de la base termina en `_dummy` o si `DATOS_DUMMY=true`. Si la base está vacía, el backend crea las tablas y los datos al iniciar. Los viajes corresponden al día en que se generan los datos; al iniciar el backend otro día se actualizan solos.
+
+## Publicarlo en internet
+
+[docs/PUBLICAR.md](docs/PUBLICAR.md) explica cómo subir MySQL y Express a Railway y el frontend a Cloudflare.
 
 ## Pruebas
 
@@ -44,6 +48,7 @@ Con el backend encendido, `pnpm test:api` ejecuta la colección de Postman (`bac
 `backend/database/schema.sql` indica en cada tabla su origen:
 
 - **REAL**: `main_perfil`, `main_usuario`, `main_personal`, `fleet_economicos`, `fleet_viaje_config`, `tra_rutas`, `mtto_ordenes_servicio` y `dashboard_config`, con las columnas que se ven en la documentación.
+- **REAL, del diagrama**: 13 tablas de taller, combustible, proveedores, almacén, liquidaciones y otras, leídas del diagrama de MySQL Workbench. Tienen datos dummy, pero el portal aún no las consulta.
 - **SUPUESTO**: existe en la empresa o se menciona, pero no se ven sus columnas.
 - **AUXILIAR**: tablas nuevas (`rep_*` y `dashboard_config_perfil`) para los indicadores que el asesor industrial aún no define.
 

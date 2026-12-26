@@ -6,7 +6,7 @@ import routes from './routes';
 
 export const app = express();
 app.disable('x-powered-by');
-app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()) }));
+app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((o) => o.trim().replace(/\/+$/, '')) }));
 app.use(express.json({ limit: '50kb' }));
 app.use('/api', routes);
 app.use(rutaNoEncontrada);

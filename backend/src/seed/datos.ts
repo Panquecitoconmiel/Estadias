@@ -1,3 +1,5 @@
+import { generarDatosDiagrama } from './datos-diagrama';
+
 /**
  * Generador de datos dummy. Es determinista: la misma fecha produce los mismos registros.
  * Los totales se calibran con los valores del reporte técnico (Anexo I): 277 unidades,
@@ -126,7 +128,7 @@ export function generarDatos(ahora: Date, hashContrasena: string): Datos {
   ];
   const main_usuario: Fila[] = usuarios.map(([usuario, id_perfil, nombre, puesto], i) => ({
     id_usuario: i + 1, fecha_creacion: alta, usuario, contrasena: hashContrasena, id_perfil,
-    gestion_usuario: id_perfil === 1 ? 1 : 0, activo: 1, nombre_completo: nombre,
+    gestion_usuario: id_perfil === 1 ? 1 : 0, acceso_portal_gerencial: 1, activo: 1, nombre_completo: nombre,
     correo_electronico: `${usuario}@ejemplo.com`, puesto,
   }));
 
@@ -320,6 +322,8 @@ export function generarDatos(ahora: Date, hashContrasena: string): Datos {
       tipo_taller: i % 4 ? 'Interno' : 'Externo', fecha_ingreso: aFechaHora(ingreso),
       fecha_estimada_entrega: aFechaHora(new Date(ingreso.getTime() + (diasReparacion[i] as number) * DIA)),
       id_unidad, no_orden: `OS-${String(i + 1).padStart(4, '0')}`, estatus: i % 2 ? 'Abierta' : 'En proceso', activo: 1,
+      id_persona_recibe: 2, id_persona_entrega: 3 + i, id_supervisor: 2, kms_entrada: 120_000 + i * 8_450,
+      nivel_combustible: 25 * (1 + (i % 4)), id_proveedor: i % 4 ? null : 3,
     };
   });
 
@@ -366,6 +370,15 @@ export function generarDatos(ahora: Date, hashContrasena: string): Datos {
     rep_ubicaciones.push(ubicacion(id, d.lat + (a - d.lat) * cerca, d.lng + (b - d.lng) * cerca, 0, 0));
   });
 
+  const ultimoViaje = new Map(fleet_viajes.map((v) => [v.id_economico, v.id_viaje as number]));
+  const diagrama = generarDatosDiagrama({
+    fecha: (diasAtras) => aFecha(masDias(hoy, -diasAtras)),
+    unidades: operativos.map((id) => ({
+      id, numero: fleet_economicos[id - 1]?.no_economico as string, operador: operadorDe(id), viaje: ultimoViaje.get(id) as number,
+    })),
+    ordenes: mtto_ordenes_servicio,
+  });
+
   return {
     main_perfil,
     main_empresa: [{ id_empresa: 1, nombre: 'Transportes Don Trucking (demo)', activo: 1 }],
@@ -375,5 +388,6 @@ export function generarDatos(ahora: Date, hashContrasena: string): Datos {
     main_personal, fleet_economicos, rep_destinos, tra_rutas, fleet_viajes, fleet_viaje_config,
     mtto_razon_reparacion, mtto_ordenes_servicio, rep_detenciones, rep_ingresos, rep_egresos, rep_viajes_programados,
     rep_mantenimientos, rep_documentos, rep_ubicaciones,
+    ...diagrama,
   };
 }

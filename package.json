@@ -9,6 +9,7 @@
     "typecheck": "pnpm -r typecheck",
     "db:reset": "pnpm --filter os-backend db:reset",
     "test:api": "pnpm --filter os-backend test:api",
-    "build:demo": "pnpm --filter gerencial-dashboard build:demo"
+    "build:demo": "pnpm --filter gerencial-dashboard build:demo",
+    "publicar": "node scripts/publicar.mjs"
   }
 }

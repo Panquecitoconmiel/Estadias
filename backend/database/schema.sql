@@ -22,7 +22,8 @@ CREATE TABLE main_empresa (
   activo TINYINT(1) DEFAULT 1
 );
 
--- [REAL] contrasena pasa de VARCHAR(8) a VARCHAR(60): un hash bcrypt mide 60 caracteres
+-- [REAL] contrasena pasa de VARCHAR(8) a VARCHAR(60): un hash bcrypt mide 60 caracteres.
+-- Workbench muestra cortados acceso_portal_..., permiso_autoriz... y permiso_paga_d...: el final del nombre es [SUPUESTO]
 CREATE TABLE main_usuario (
   id_usuario INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   fecha_creacion DATETIME NULL,
@@ -35,6 +36,9 @@ CREATE TABLE main_usuario (
   permisos TEXT NULL,
   permiso_edo_res INT NULL,
   gestion_usuario INT NOT NULL,
+  acceso_portal_gerencial INT DEFAULT 0,
+  permiso_autorizar TINYINT(1) DEFAULT 0,
+  permiso_paga_directo TINYINT(1) DEFAULT 0,
   activo TINYINT(1) DEFAULT 1,
   nombre_completo VARCHAR(255) NOT NULL,
   correo_electronico VARCHAR(255) NOT NULL,
@@ -53,7 +57,7 @@ CREATE TABLE main_usuario_empresa (
   CONSTRAINT fk_ue_empresa FOREIGN KEY (id_empresa) REFERENCES main_empresa (id_empresa)
 );
 
--- [REAL]
+-- [REAL] los tipos anteriores a ccp_codigo_postal son [SUPUESTO]: las capturas solo muestran los nombres
 CREATE TABLE main_personal (
   id_personal INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   cons INT NULL,
@@ -73,6 +77,7 @@ CREATE TABLE main_personal (
   sexo VARCHAR(10) NULL,
   infonavit VARCHAR(50) NULL,
   tipo_infonavit VARCHAR(50) NULL,
+  factor_infonavit DOUBLE NULL,
   aplicacion_infonavit DATE NULL,
   termino_infonavit DATE NULL,
   calle VARCHAR(200) NULL,
@@ -88,6 +93,7 @@ CREATE TABLE main_personal (
   grupo_sanguineo VARCHAR(10) NULL,
   fecha_registro DATETIME NULL,
   url_imagen TEXT NULL,
+  imagen TEXT NULL,
   activo VARCHAR(2) DEFAULT 'Si',
   id_empresa INT NULL,
   id_puesto INT NULL,
@@ -145,7 +151,7 @@ CREATE TABLE tra_rutas (
   ruta VARCHAR(255) NOT NULL,
   id_origen INT NOT NULL,
   id_destino INT NOT NULL,
-  distancia_rec FLOAT NULL,
+  distancia_rec FLOAT NOT NULL,
   activo TINYINT DEFAULT 1,
   usuario_ingresa VARCHAR(100) NULL,
   fecha_usuario_ingresa DATETIME NULL,
@@ -215,22 +221,200 @@ CREATE TABLE mtto_ordenes_servicio (
   tipo_taller ENUM('Interno','Externo') NULL,
   fecha_ingreso DATETIME NOT NULL,
   fecha_estimada_entrega DATETIME NOT NULL,
-  id_persona_recibe INT NULL,
-  id_persona_entrega INT NULL,
+  id_persona_recibe INT NOT NULL,
+  id_persona_entrega INT NOT NULL,
   id_unidad INT NOT NULL,
   no_orden VARCHAR(20) NULL,
-  kms_entrada DOUBLE NULL,
+  kms_entrada DOUBLE NOT NULL,
   horas_motor DOUBLE NULL,
-  nivel_combustible DOUBLE NULL,
+  nivel_combustible DOUBLE NOT NULL,
   observaciones TEXT NULL,
-  id_supervisor INT NULL,
+  id_supervisor INT NOT NULL,
   activo TINYINT(1) DEFAULT 1,
   id_proveedor INT NULL,
   no_factura VARCHAR(50) NULL,
-  estatus ENUM('Abierta','En proceso','Cerrada') NOT NULL,
+  estatus ENUM('Abierta','En proceso','Cerrada') NULL,
   fecha_cierre DATETIME NULL,
   CONSTRAINT fk_orden_razon FOREIGN KEY (id_razon_reparacion) REFERENCES mtto_razon_reparacion (id),
   CONSTRAINT fk_orden_unidad FOREIGN KEY (id_unidad) REFERENCES fleet_economicos (id_economico)
+);
+
+-- ---------------------------------------------------------------- Otras tablas del diagrama de la base
+-- [REAL] columnas leídas del diagrama de MySQL Workbench. Son [SUPUESTO] los valores de los ENUM y el
+-- final de los nombres que el diagrama corta. El portal todavía no consulta estas tablas.
+
+CREATE TABLE mtto_areas (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  area VARCHAR(255) NOT NULL,
+  activo TINYINT(1) DEFAULT 1
+);
+
+CREATE TABLE mtto_ordenes_servicio_detalle (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_orden_servicio INT NOT NULL,
+  id_actividad INT NOT NULL,
+  fecha_inicio DATETIME NOT NULL,
+  fecha_termino DATETIME NULL,
+  fecha_real_inicio DATETIME NULL,
+  fecha_real_termino DATETIME NULL,
+  taller_tipo ENUM('Interno','Externo') NULL,
+  avance INT NULL,
+  terminado TINYINT NULL,
+  activo TINYINT(1) DEFAULT 1,
+  responsable INT NULL,
+  url_evidencia TEXT NULL
+);
+
+CREATE TABLE mtto_reporte_fallas (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  economico VARCHAR(255) NOT NULL,
+  fecha DATETIME NOT NULL,
+  usuario_ingresa VARCHAR(50) NOT NULL,
+  fecha_usuario_ingresa DATE NOT NULL,
+  id_tipo_falla VARCHAR(255) NULL,
+  url_imagen TEXT NULL,
+  estatus ENUM('Pendiente','En proceso','Atendido') NULL,
+  proveedor VARCHAR(255) NULL,
+  factura VARCHAR(255) NULL,
+  activo TINYINT(1) DEFAULT 1
+);
+
+CREATE TABLE mtto_control_combustible (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  fecha DATE NOT NULL,
+  folio VARCHAR(100) NOT NULL,
+  estatus ENUM('Activo','Cancelado') NOT NULL,
+  cantidad DOUBLE NOT NULL,
+  tipo ENUM('Diesel','Gasolina') NOT NULL,
+  id_proveedor INT NOT NULL,
+  tipo_carga ENUM('Interna','Externa') NOT NULL,
+  precio DOUBLE NOT NULL,
+  subtotal DOUBLE NOT NULL,
+  iva DOUBLE NOT NULL,
+  ieps DOUBLE NOT NULL,
+  total DOUBLE NOT NULL,
+  observaciones TEXT NULL,
+  id_viaje INT NULL,
+  id_unidad INT NULL,
+  usuario_ingresa VARCHAR(100) NOT NULL,
+  fecha_usuario_ingresa DATETIME NOT NULL,
+  usuario_modifica VARCHAR(100) NULL,
+  fecha_usuario_modifica DATETIME NULL,
+  usuario_cancela VARCHAR(100) NULL,
+  fecha_usuario_cancela DATETIME NULL
+);
+
+-- El diagrama indica que hay más columnas ("more..."), pero no las muestra
+CREATE TABLE main_proveedor (
+  id_proveedor INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(250) NOT NULL,
+  rfc VARCHAR(13) NULL,
+  calle VARCHAR(30) NULL,
+  colonia VARCHAR(30) NULL,
+  no_int VARCHAR(10) NULL,
+  no_ext VARCHAR(10) NULL,
+  cp VARCHAR(5) NULL,
+  logo LONGBLOB NULL,
+  id_estado INT NULL,
+  ciudad VARCHAR(50) NULL,
+  correo VARCHAR(100) NULL,
+  web TINYTEXT NULL,
+  telefono_1 VARCHAR(20) NULL,
+  telefono_2 VARCHAR(20) NULL,
+  telefono_3 VARCHAR(255) NULL,
+  extension VARCHAR(255) NULL,
+  comentarios VARCHAR(255) NULL,
+  dias_credito INT NULL,
+  id_cuenta_contable INT NULL,
+  ccp_pais INT NOT NULL,
+  ccp_estado INT NOT NULL,
+  ccp_municipio INT NOT NULL,
+  ccp_localidad INT NOT NULL,
+  ccp_colonia INT NOT NULL,
+  ccp_codigo_postal INT NOT NULL,
+  activo TINYINT(1) DEFAULT 1,
+  transporte_propio TINYINT(1) NULL,
+  localidad VARCHAR(255) NULL,
+  tipo ENUM('Combustible','Refacciones','Taller') NULL
+);
+
+CREATE TABLE main_documentos (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  documento VARCHAR(255) NOT NULL,
+  tiene_vigencia TINYINT(1) NOT NULL,
+  dias_vigencia INT NULL,
+  aplica_para VARCHAR(255) NULL,
+  activo TINYINT(1) DEFAULT 1
+);
+
+CREATE TABLE main_contratista (
+  id_contratista INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  contratista VARCHAR(100) NOT NULL,
+  telefono VARCHAR(20) NULL,
+  nombre_contacto VARCHAR(150) NULL,
+  activo INT DEFAULT 1
+);
+
+CREATE TABLE alm_almacen (
+  id_almacen INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_empresa INT NULL,
+  almacen VARCHAR(50) NOT NULL,
+  tipo VARCHAR(100) NULL,
+  ubicacion TEXT NULL,
+  activo INT DEFAULT 1
+);
+
+CREATE TABLE alm_seccion_almacen (
+  id_seccion INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_almacen INT NOT NULL,
+  seccion VARCHAR(100) NOT NULL,
+  CONSTRAINT fk_seccion_almacen FOREIGN KEY (id_almacen) REFERENCES alm_almacen (id_almacen)
+);
+
+CREATE TABLE tra_liquidaciones (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_personal INT NOT NULL,
+  fecha DATE NOT NULL,
+  estatus ENUM('Pendiente','Pagada') NULL,
+  activo TINYINT(1) DEFAULT 1
+);
+
+CREATE TABLE tra_liquidaciones_detalle (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_liquidacion INT NOT NULL,
+  id_viaje INT NULL,
+  id_concepto INT NOT NULL,
+  cantidad DOUBLE NOT NULL,
+  monto DOUBLE NOT NULL,
+  iva DOUBLE NOT NULL,
+  total DOUBLE NOT NULL,
+  activo TINYINT(1) DEFAULT 1
+);
+
+CREATE TABLE rh_salario (
+  id_salario INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  fecha DATETIME NULL,
+  fecha_aplicacion DATE NOT NULL,
+  id_empresa INT NULL,
+  clave VARCHAR(20) NOT NULL,
+  nombre VARCHAR(50) NOT NULL,
+  salario DOUBLE NOT NULL,
+  salario_integrado DOUBLE NOT NULL,
+  tipo_salario ENUM('Fijo','Variable') NULL,
+  activo INT DEFAULT 1
+);
+
+CREATE TABLE cxp_pagos_recepcion (
+  id_pago_recepcion INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  no_recepcion VARCHAR(50) NOT NULL,
+  id_proveedor INT NOT NULL,
+  fecha_pago DATETIME NOT NULL,
+  id_forma_pago INT NOT NULL,
+  importe_pago DOUBLE NOT NULL,
+  referencia VARCHAR(100) NULL,
+  comentarios TEXT NULL,
+  es_anticipo INT NULL,
+  id_recepcion_gastos INT NULL
 );
 
 -- ---------------------------------------------------------------- Tablas auxiliares de los indicadores
